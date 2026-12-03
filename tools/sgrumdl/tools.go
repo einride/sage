@@ -29,13 +29,14 @@ func Command(ctx context.Context, args ...string) *exec.Cmd {
 	return sg.Command(ctx, sg.FromBinDir(name), args...)
 }
 
-// setDefaultArgs to format the repository using the bundled config. rumdl
-// formats the current directory recursively and respects .gitignore.
+// setDefaultArgs to fix the repository using the bundled config. rumdl checks
+// the current directory recursively, respects .gitignore and exits non-zero
+// when unfixable issues remain.
 func setDefaultArgs(args []string) []string {
 	if len(args) != 0 {
 		return args
 	}
-	return []string{"fmt", "--config", configPath(), "."}
+	return []string{"check", "--fix", "--config", configPath()}
 }
 
 func configPath() string {
