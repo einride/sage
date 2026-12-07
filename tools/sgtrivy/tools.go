@@ -19,7 +19,7 @@ var defaultConfig []byte
 
 const (
 	// renovate: datasource=github-releases depName=aquasecurity/trivy
-	version = "0.76.2"
+	version = "0.77.0"
 	name    = "trivy"
 )
 
