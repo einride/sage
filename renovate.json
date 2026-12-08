@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "minimumReleaseAge": "3 days",
+  "minimumReleaseAge": "7 days",
   "postUpdateOptions": ["gomodTidy"],
   "semanticCommits": "enabled",
   "labels": ["dependencies"],
@@ -33,6 +33,30 @@
       "matchUpdateTypes": ["major", "minor"],
       "enabled": false,
       "description": "Disable major and minor Go version bumps for version consts (follow N-1 policy manually)"
+    },
+    {
+      "matchUpdateTypes": ["patch"],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "matchUpdateTypes": ["minor"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "minimumReleaseAge": "30 days"
+    },
+    {
+      "matchPackageNames": [
+        "einride/**",
+        "einride-autonomous/**",
+        "einride-labs/**",
+        "github.com/einride/**",
+        "github.com/einride-autonomous/**",
+        "github.com/einride-labs/**"
+      ],
+      "minimumReleaseAge": null,
+      "description": "No release age delay for Einride-owned packages"
     },
     {
       "matchPackageNames": ["*"],
