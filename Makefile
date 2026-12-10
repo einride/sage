@@ -90,3 +90,7 @@ go-mod-tidy: $(sagefile)
 .PHONY: go-test
 go-test: $(sagefile)
 	@$(sagefile) GoTest
+
+.PHONY: go-vuln-check
+go-vuln-check: $(sagefile)
+	@$(sagefile) GoVulnCheck
