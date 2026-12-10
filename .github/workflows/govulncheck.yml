@@ -1,0 +1,31 @@
+name: Go Vulnerability Check
+
+# Not a required check: a vulnerability without a fix must not block merging.
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  govulncheck:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Sage
+        uses: ./actions/setup
+        with:
+          go-version-file: .sage/go.mod
+
+      - name: Make
+        run: make go-vuln-check
