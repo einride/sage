@@ -11,7 +11,11 @@
 #
 # MD040 requires a language on fenced code blocks and fills one in on fix.
 # Guessing the language is often wrong, so disable it. https://rumdl.dev/md040/
-disable = ["MD034", "MD036", "MD040", "MD045"]
+#
+# MD076 makes every item gap blank once any item holds a blank-separated block,
+# such as a fenced code block. Leave list spacing to the author, so disable it.
+# https://rumdl.dev/md076/
+disable = ["MD034", "MD036", "MD040", "MD045", "MD076"]
 
 # MD013 keeps lines short for better readability by enforcing a maximum line
 # length. https://rumdl.dev/md013/
