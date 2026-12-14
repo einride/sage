@@ -1,57 +1,9 @@
 package sgwiz
 
 import (
-	"context"
-	"os"
-	"path/filepath"
 	"slices"
 	"testing"
 )
-
-func TestVerifyChecksum(t *testing.T) {
-	// echo -n "wizcli" | shasum -a 256
-	const (
-		content  = "wizcli"
-		checksum = "fcaedabad6acbd6c4278824799b267faae2c87ad7e96b1fdd3ce4af7fa042a95"
-	)
-	write := func(t *testing.T, binaryContent, checksumContent string) (string, string) {
-		t.Helper()
-		dir := t.TempDir()
-		binary := filepath.Join(dir, name)
-		checksumFile := binary + "-sha256"
-		if err := os.WriteFile(binary, []byte(binaryContent), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(checksumFile, []byte(checksumContent), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		return binary, checksumFile
-	}
-	t.Run("mismatch is rejected", func(t *testing.T) {
-		binary, checksumFile := write(t, "tampered with", checksum)
-		if err := verifyChecksum(context.Background(), binary, checksumFile); err == nil {
-			t.Error("verifyChecksum() = nil, expected a checksum mismatch")
-		}
-	})
-	t.Run("truncated binary is rejected", func(t *testing.T) {
-		binary, checksumFile := write(t, content[:3], checksum)
-		if err := verifyChecksum(context.Background(), binary, checksumFile); err == nil {
-			t.Error("verifyChecksum() = nil, expected a checksum mismatch")
-		}
-	})
-	t.Run("malformed checksum is rejected", func(t *testing.T) {
-		binary, checksumFile := write(t, content, "not-a-checksum")
-		if err := verifyChecksum(context.Background(), binary, checksumFile); err == nil {
-			t.Error("verifyChecksum() = nil, expected a malformed checksum error")
-		}
-	})
-	t.Run("trailing whitespace is tolerated", func(t *testing.T) {
-		binary, checksumFile := write(t, content, checksum+"\n")
-		if err := verifyChecksum(context.Background(), binary, checksumFile); err != nil {
-			t.Errorf("verifyChecksum() = %v, expected the checksum to match", err)
-		}
-	})
-}
 
 func TestIsCI(t *testing.T) {
 	for _, tt := range []struct {

@@ -8,15 +8,11 @@ package sgwiz
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strings"
 
 	"go.einride.tech/sage/sg"
 	"go.einride.tech/sage/sgtool"
@@ -80,7 +76,12 @@ func Command(ctx context.Context, args ...string) *exec.Cmd {
 }
 
 // PrepareCommand downloads and installs the Wiz CLI, verifying the download against the SHA256
-// checksum published alongside it. See [verifyChecksum].
+// checksum published alongside it. See [sgtool.VerifySHA256].
+//
+// This does not establish that Wiz published the binary, as the checksum is served from the same
+// host, over the same channel, as the binary itself. Wiz also publishes an OpenPGP signature of the
+// checksum, which would establish that, but verifying it requires gpg and is deliberately not done
+// here.
 //
 // A successful verification is recorded next to the binary, so an already installed Wiz CLI is
 // neither re-downloaded nor re-verified. The install directory is version scoped, so bumping
@@ -127,12 +128,8 @@ func PrepareCommand(ctx context.Context) error {
 	); err != nil {
 		return fmt.Errorf("unable to download the %s checksum: %w", name, err)
 	}
-	if err := verifyChecksum(ctx, binary, checksumFile); err != nil {
-		// Remove the binary, so that a tampered with or truncated download can neither be
-		// run nor be treated as installed by a later invocation.
-		if removeErr := os.Remove(binary); removeErr != nil {
-			return fmt.Errorf("%w (unable to remove %s: %v)", err, binary, removeErr)
-		}
+	// The published checksum file holds a bare hex digest, with no trailing newline or filename.
+	if err := sgtool.VerifySHA256(ctx, binary, checksumFile, ""); err != nil {
 		return err
 	}
 	if err := os.WriteFile(verified, []byte(version), 0o600); err != nil {
@@ -140,38 +137,6 @@ func PrepareCommand(ctx context.Context) error {
 	}
 	_, err := sgtool.CreateSymlink(binary)
 	return err
-}
-
-// verifyChecksum verifies the binary against the SHA256 checksum published alongside it.
-//
-// This detects a corrupted or truncated download. Note that it does not establish that Wiz
-// published the binary, as the checksum is served from the same host, over the same channel, as
-// the binary itself. Wiz also publishes an OpenPGP signature of the checksum, which would
-// establish that, but verifying it requires gpg and is deliberately not done here.
-func verifyChecksum(ctx context.Context, binary, checksumFile string) error {
-	content, err := os.ReadFile(checksumFile)
-	if err != nil {
-		return err
-	}
-	// The published checksum file holds a bare hex digest, with no trailing newline or filename.
-	expected := strings.ToLower(strings.TrimSpace(string(content)))
-	if len(expected) != hex.EncodedLen(sha256.Size) {
-		return fmt.Errorf("unexpected %s checksum %q", name, expected)
-	}
-	file, err := os.Open(binary)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-	digest := sha256.New()
-	if _, err := io.Copy(digest, file); err != nil {
-		return err
-	}
-	if actual := hex.EncodeToString(digest.Sum(nil)); actual != expected {
-		return fmt.Errorf("checksum mismatch for %s: expected %s, got %s", binary, expected, actual)
-	}
-	sg.Logger(ctx).Printf("verified %s checksum", name)
-	return nil
 }
 
 // scanArgs returns the arguments applied to all scan commands in this package.
