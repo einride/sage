@@ -14,7 +14,7 @@ import (
 const (
 	name = "uv"
 	// renovate: datasource=github-releases depName=astral-sh/uv
-	version = "0.13.14"
+	version = "0.13.15"
 
 	// Runtime OS constants.
 	windows = "windows"
