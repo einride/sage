@@ -17,7 +17,7 @@ const (
 	name = "rumdl"
 
 	// renovate: datasource=github-releases depName=rvben/rumdl
-	version = "0.4.1"
+	version = "0.4.2"
 )
 
 //go:embed rumdl.toml
