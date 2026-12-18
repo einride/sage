@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"go.einride.tech/sage/sg"
 	"go.einride.tech/sage/sgtool"
@@ -114,9 +116,8 @@ func Command(ctx context.Context, args ...string) *exec.Cmd {
 }
 
 func PrepareCommand(ctx context.Context) error {
-	// TODO: Upstream has no arm64 macOS binary. Install via npm (like sgprettier) to support darwin/arm64.
 	if runtime.GOOS == "darwin" && runtime.GOARCH == "arm64" {
-		return fmt.Errorf("%s %s has no arm64 macOS binary", binaryName, version)
+		return prepareFromNPM(ctx)
 	}
 	binOS := "linux"
 	if runtime.GOOS == "darwin" {
@@ -141,4 +142,43 @@ func PrepareCommand(ctx context.Context) error {
 		return fmt.Errorf("unable to download %s: %w", binaryName, err)
 	}
 	return nil
+}
+
+// prepareFromNPM installs firebase-tools from npm, for platforms that upstream
+// publishes no release binary for.
+func prepareFromNPM(ctx context.Context) error {
+	toolDir := sg.FromToolsDir(binaryName, version)
+	binary := filepath.Join(toolDir, binaryName)
+	if _, err := os.Stat(binary); err == nil {
+		_, err := sgtool.CreateSymlink(binary)
+		return err
+	}
+	if err := os.MkdirAll(toolDir, 0o755); err != nil {
+		return err
+	}
+	sg.Logger(ctx).Println("installing packages...")
+	if err := sg.Command(
+		ctx,
+		"npm",
+		"--silent",
+		"install",
+		"--prefix",
+		toolDir,
+		"--no-save",
+		"--no-audit",
+		"--ignore-scripts",
+		"firebase-tools@"+strings.TrimPrefix(version, "v"),
+	).Run(); err != nil {
+		return fmt.Errorf("unable to install %s: %w", binaryName, err)
+	}
+	// The npm package names its executable "firebase", but Command runs
+	// binaryName from the bin dir.
+	if err := os.Remove(binary); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err := os.Symlink(filepath.Join("node_modules", ".bin", "firebase"), binary); err != nil {
+		return err
+	}
+	_, err := sgtool.CreateSymlink(binary)
+	return err
 }
