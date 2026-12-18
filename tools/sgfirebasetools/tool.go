@@ -148,11 +148,22 @@ func PrepareCommand(ctx context.Context) error {
 // publishes no release binary for.
 func prepareFromNPM(ctx context.Context) error {
 	toolDir := sg.FromToolsDir(binaryName, version)
-	binary := filepath.Join(toolDir, binaryName)
-	if _, err := os.Stat(binary); err == nil {
-		_, err := sgtool.CreateSymlink(binary)
+	// The npm package names its executable "firebase", but Command runs
+	// binaryName from the bin dir.
+	firebase := filepath.Join(toolDir, "node_modules", ".bin", "firebase")
+	if _, err := os.Stat(firebase); err != nil {
+		if err := installFromNPM(ctx, toolDir); err != nil {
+			return err
+		}
+	}
+	symlink := sg.FromBinDir(binaryName)
+	if err := os.Remove(symlink); err != nil && !os.IsNotExist(err) {
 		return err
 	}
+	return os.Symlink(firebase, symlink)
+}
+
+func installFromNPM(ctx context.Context, toolDir string) error {
 	if err := os.MkdirAll(toolDir, 0o755); err != nil {
 		return err
 	}
@@ -171,14 +182,5 @@ func prepareFromNPM(ctx context.Context) error {
 	).Run(); err != nil {
 		return fmt.Errorf("unable to install %s: %w", binaryName, err)
 	}
-	// The npm package names its executable "firebase", but Command runs
-	// binaryName from the bin dir.
-	if err := os.Remove(binary); err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	if err := os.Symlink(filepath.Join("node_modules", ".bin", "firebase"), binary); err != nil {
-		return err
-	}
-	_, err := sgtool.CreateSymlink(binary)
-	return err
+	return nil
 }
