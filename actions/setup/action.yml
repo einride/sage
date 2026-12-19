@@ -30,6 +30,16 @@ inputs:
     description: Number of commits to fetch. 0 indicates all history for all branches and tags.
     default: '0'
 
+  fetch-tags:
+    description: Whether to fetch tags, even if fetch-depth > 0.
+    required: false
+    default: 'true'
+
+  filter:
+    description: Partially clone against a given filter (e.g. `tree:0` for a treeless clone).
+    required: false
+    default: ''
+
   checkout-submodules:
     description: "Whether to checkout submodules: `true` to checkout submodules or `recursive` to recursively checkout submodules."
     default: ''
@@ -43,6 +53,8 @@ runs:
       with:
         # Needed for conventional commit linting.
         fetch-depth: ${{ inputs.fetch-depth }}
+        fetch-tags: ${{ inputs.fetch-tags }}
+        filter: ${{ inputs.filter }}
         submodules: ${{ inputs.checkout-submodules }}
 
     - name: Set up Go
