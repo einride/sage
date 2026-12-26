@@ -14,8 +14,9 @@ import (
 )
 
 const (
-	name    = "ko"
-	version = "0.17.1"
+	name = "ko"
+	// renovate: datasource=github-releases depName=ko-build/ko
+	version = "0.19.2"
 )
 
 func Command(ctx context.Context, args ...string) *exec.Cmd {
@@ -31,7 +32,7 @@ func PrepareCommand(ctx context.Context) error {
 		arch = sgtool.X8664
 	}
 	binURL := fmt.Sprintf(
-		"https://github.com/google/ko/releases/download/v%s/ko_%s_%s_%s.tar.gz",
+		"https://github.com/ko-build/ko/releases/download/v%s/ko_%s_%s_%s.tar.gz",
 		version,
 		version,
 		toInitialCamel(runtime.GOOS),
