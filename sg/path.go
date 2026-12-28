@@ -32,7 +32,7 @@ func FromGitRoot(pathElems ...string) string {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	c := exec.CommandContext(ctx, "git", []string{"rev-parse", "--show-toplevel"}...)
-	c.Env = os.Environ()
+	c.Env = gitRootEnv(os.Environ())
 	c.Stderr = os.Stderr
 	c.Stdout = &output
 	c.Stdin = os.Stdin
@@ -41,6 +41,24 @@ func FromGitRoot(pathElems ...string) string {
 	}
 	gitRoot := strings.TrimSpace(output.String())
 	return filepath.Join(append([]string{gitRoot}, pathElems...)...)
+}
+
+// gitRootEnv returns environ without GIT_DIR, unless GIT_WORK_TREE is also set.
+//
+// Git sets GIT_DIR but not GIT_WORK_TREE when it runs a command from a linked worktree, for example with
+// git rebase --exec. Git then treats the current directory as the root of the work tree, so
+// git rev-parse --show-toplevel returns .sage instead of the repository root when run from there.
+func gitRootEnv(environ []string) []string {
+	env := make([]string, 0, len(environ))
+	for _, kv := range environ {
+		if strings.HasPrefix(kv, "GIT_WORK_TREE=") {
+			return environ
+		}
+		if !strings.HasPrefix(kv, "GIT_DIR=") {
+			env = append(env, kv)
+		}
+	}
+	return env
 }
 
 // FromSageDir returns the path relative to where the sage files are kept.
