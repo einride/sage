@@ -13,7 +13,7 @@ import (
 
 const (
 	// renovate: datasource=github-releases depName=sqlc-dev/sqlc
-	version = "1.31.1"
+	version = "1.32.0"
 	name    = "sqlc"
 )
 
